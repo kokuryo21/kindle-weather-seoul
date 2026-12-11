@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>킨들 날씨</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 12px; background: #fff; color: #000; font-family: sans-serif; }
+  h1 { font-size: 26px; margin: 0 0 8px 0; border-bottom: 3px solid #000; padding-bottom: 6px; }
+  .big { font-size: 84px; font-weight: bold; line-height: 1.1; margin: 8px 0 0 0; }
+  .desc { font-size: 30px; margin: 0 0 10px 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  td, th { border: 2px solid #000; padding: 10px 6px; text-align: center; font-size: 24px; }
+  th { background: #000; color: #fff; font-size: 22px; }
+  .val { font-size: 40px; font-weight: bold; }
+  .grade { font-size: 26px; font-weight: bold; }
+  .bad { background: #000; color: #fff; }
+  .note { font-size: 18px; margin-top: 10px; }
+  a.btn { display: block; margin-top: 14px; padding: 14px; border: 3px solid #000; text-align: center;
+          font-size: 26px; font-weight: bold; color: #000; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1 id="place">서울 날씨</h1>
+<div id="status">불러오는 중...</div>
+
+<div id="main" style="display:none">
+  <p class="big"><span id="temp">-</span>°</p>
+  <p class="desc"><span id="wx">-</span> · 체감 <span id="feels">-</span>°</p>
+
+  <table>
+    <tr><th>습도</th><th>강수확률</th><th>강수량</th></tr>
+    <tr>
+      <td><span class="val" id="hum">-</span>%</td>
+      <td><span class="val" id="pop">-</span>%</td>
+      <td><span class="val" id="rain">-</span><span style="font-size:20px">mm</span></td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><th>미세먼지 PM10</th><th>초미세먼지 PM2.5</th></tr>
+    <tr>
+      <td id="pm10box"><span class="val" id="pm10">-</span><br><span class="grade" id="pm10g">-</span></td>
+      <td id="pm25box"><span class="val" id="pm25">-</span><br><span class="grade" id="pm25g">-</span></td>
+    </tr>
+  </table>
+
+  <table id="days">
+    <tr><th>날짜</th><th>날씨</th><th>최저/최고</th><th>강수</th></tr>
+  </table>
+
+  <p class="note">단위: 미세먼지 ㎍/㎥ · 미세먼지는 모델 예측값이라 에어코리아 측정값과 다를 수 있습니다.</p>
+  <p class="note">갱신: <span id="updated">-</span></p>
+</div>
+
+<a class="btn" href="javascript:location.reload()">새로고침</a>
+
+<script>
+// ===== 설정: 위치를 바꾸려면 아래 좌표와 이름만 수정하세요 =====
+var LAT = 37.5665;
+var LON = 126.9780;
+var PLACE = "서울";
+// ================================================================
+
+var WX = {
+  0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"짙은 안개",
+  51:"약한 이슬비",53:"이슬비",55:"강한 이슬비",56:"어는 이슬비",57:"어는 이슬비",
+  61:"약한 비",63:"비",65:"강한 비",66:"어는 비",67:"어는 비",
+  71:"약한 눈",73:"눈",75:"강한 눈",77:"싸락눈",
+  80:"약한 소나기",81:"소나기",82:"강한 소나기",85:"약한 눈보라",86:"눈보라",
+  95:"뇌우",96:"뇌우(우박)",99:"뇌우(우박)"
+};
+
+function $(id) { return document.getElementById(id); }
+function wxText(c) { return WX[c] || "-"; }
+function rnd(n) { return (n === null || n === undefined) ? "-" : Math.round(n); }
+
+function gradePM10(v) {
+  if (v === null || v === undefined) return ["-", false];
+  if (v <= 30) return ["좋음", false];
+  if (v <= 80) return ["보통", false];
+  if (v <= 150) return ["나쁨", true];
+  return ["매우 나쁨", true];
+}
+function gradePM25(v) {
+  if (v === null || v === undefined) return ["-", false];
+  if (v <= 15) return ["좋음", false];
+  if (v <= 35) return ["보통", false];
+  if (v <= 75) return ["나쁨", true];
+  return ["매우 나쁨", true];
+}
+
+function getJSON(url, ok, fail) {
+  var x = new XMLHttpRequest();
+  x.open("GET", url, true);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    if (x.status === 200) {
+      try { ok(eval("(" + x.responseText + ")")); } catch (e) { fail("데이터 해석 오류"); }
+    } else {
+      fail("연결 실패 (" + x.status + ")");
+    }
+  };
+  x.send(null);
+}
+
+var weather = null, air = null, errors = 0;
+
+function done() {
+  if (weather === null || air === null) return;
+  if (weather === false) { $("status").innerHTML = "날씨 정보를 가져오지 못했습니다. 새로고침 해보세요."; return; }
+  render();
+}
+
+function render() {
+  var c = weather.current, d = weather.daily, h = weather.hourly;
+  $("place").innerHTML = PLACE + " 날씨";
+  $("temp").innerHTML = rnd(c.temperature_2m);
+  $("feels").innerHTML = rnd(c.apparent_temperature);
+  $("wx").innerHTML = wxText(c.weather_code);
+  $("hum").innerHTML = rnd(c.relative_humidity_2m);
+  $("rain").innerHTML = c.precipitation;
+  $("pop").innerHTML = rnd(d.precipitation_probability_max[0]);
+
+  if (air && air.current) {
+    var p10 = air.current.pm10, p25 = air.current.pm2_5;
+    var g10 = gradePM10(p10), g25 = gradePM25(p25);
+    $("pm10").innerHTML = rnd(p10); $("pm10g").innerHTML = g10[0];
+    $("pm25").innerHTML = rnd(p25); $("pm25g").innerHTML = g25[0];
+    if (g10[1]) $("pm10box").className = "bad";
+    if (g25[1]) $("pm25box").className = "bad";
+  } else {
+    $("pm10g").innerHTML = "조회 실패"; $("pm25g").innerHTML = "조회 실패";
+  }
+
+  var names = ["오늘", "내일", "모레"];
+  var html = "<tr><th>날짜</th><th>날씨</th><th>최저/최고</th><th>강수</th></tr>";
+  var i;
+  for (i = 0; i < d.time.length && i < 3; i++) {
+    html += "<tr><td>" + names[i] + "</td><td>" + wxText(d.weather_code[i]) + "</td><td>" +
+      rnd(d.temperature_2m_min[i]) + "° / " + rnd(d.temperature_2m_max[i]) + "°</td><td>" +
+      rnd(d.precipitation_probability_max[i]) + "%</td></tr>";
+  }
+  $("days").innerHTML = html;
+
+  var now = new Date();
+  var hh = now.getHours(), mm = now.getMinutes();
+  $("updated").innerHTML = (now.getMonth() + 1) + "/" + now.getDate() + " " +
+    (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+
+  $("status").style.display = "none";
+  $("main").style.display = "block";
+}
+
+var q = "latitude=" + LAT + "&longitude=" + LON + "&timezone=Asia%2FSeoul";
+
+getJSON("https://api.open-meteo.com/v1/forecast?" + q +
+  "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code" +
+  "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+  "&forecast_days=3",
+  function (j) { weather = j; done(); },
+  function (m) { weather = false; done(); });
+
+getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&current=pm10,pm2_5",
+  function (j) { air = j; done(); },
+  function (m) { air = {}; done(); });
+</script>
+</body>
+</html>
