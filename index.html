@@ -2,168 +2,318 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>킨들 날씨</title>
+<title>킨들 대시보드</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  body { margin: 0; padding: 12px; background: #fff; color: #000; font-family: sans-serif; }
-  h1 { font-size: 26px; margin: 0 0 8px 0; border-bottom: 3px solid #000; padding-bottom: 6px; }
-  .big { font-size: 84px; font-weight: bold; line-height: 1.1; margin: 8px 0 0 0; }
-  .desc { font-size: 30px; margin: 0 0 10px 0; }
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-  td, th { border: 2px solid #000; padding: 10px 6px; text-align: center; font-size: 24px; }
-  th { background: #000; color: #fff; font-size: 22px; }
-  .val { font-size: 40px; font-weight: bold; }
-  .grade { font-size: 26px; font-weight: bold; }
-  .bad { background: #000; color: #fff; }
-  .note { font-size: 18px; margin-top: 10px; }
-  a.btn { display: block; margin-top: 14px; padding: 14px; border: 3px solid #000; text-align: center;
-          font-size: 26px; font-weight: bold; color: #000; text-decoration: none; }
+  body { margin:0; padding:10px; background:#fff; color:#000; font-family:sans-serif; }
+  table { border-collapse:separate; border-spacing:0; width:100%; }
+  .box { border:3px solid #000; border-radius:10px; padding:8px 10px; }
+  .sm { font-size:15px; }
+  .md { font-size:19px; }
+  .head { border-bottom:3px solid #000; padding-bottom:6px; margin-bottom:8px; }
+  .place { font-size:26px; font-weight:bold; }
+  .btn { display:inline-block; border:3px solid #000; border-radius:8px; padding:6px 12px; font-size:18px;
+         font-weight:bold; color:#000; text-decoration:none; }
+  .clock { font-size:78px; font-weight:bold; line-height:1; }
+  .date { font-size:24px; font-weight:bold; }
+  .temp { font-size:92px; font-weight:bold; line-height:1; }
+  .lbl { font-size:15px; }
+  .val { font-size:30px; font-weight:bold; }
+  .chip { display:inline-block; border:2px solid #000; border-radius:6px; padding:1px 8px; font-size:15px; font-weight:bold; margin-top:4px; }
+  .inv { background:#000; color:#fff; }
+  .newshead { font-size:22px; font-weight:bold; border-bottom:2px solid #000; padding-bottom:4px; margin-bottom:4px; }
+  .news td { padding:7px 0; border-bottom:1px solid #666; }
+  .nt { font-size:21px; font-weight:bold; }
+  .ns { font-size:15px; }
 </style>
 </head>
 <body>
-<h1 id="place">서울 날씨</h1>
-<div id="status">불러오는 중...</div>
 
-<div id="main" style="display:none">
-  <p class="big"><span id="temp">-</span>°</p>
-  <p class="desc"><span id="wx">-</span> · 체감 <span id="feels">-</span>°</p>
-
-  <table>
-    <tr><th>습도</th><th>강수확률</th><th>강수량</th></tr>
-    <tr>
-      <td><span class="val" id="hum">-</span>%</td>
-      <td><span class="val" id="pop">-</span>%</td>
-      <td><span class="val" id="rain">-</span><span style="font-size:20px">mm</span></td>
-    </tr>
-  </table>
-
-  <table>
-    <tr><th>미세먼지 PM10</th><th>초미세먼지 PM2.5</th></tr>
-    <tr>
-      <td id="pm10box"><span class="val" id="pm10">-</span><br><span class="grade" id="pm10g">-</span></td>
-      <td id="pm25box"><span class="val" id="pm25">-</span><br><span class="grade" id="pm25g">-</span></td>
-    </tr>
-  </table>
-
-  <table id="days">
-    <tr><th>날짜</th><th>날씨</th><th>최저/최고</th><th>강수</th></tr>
-  </table>
-
-  <p class="note">단위: 미세먼지 ㎍/㎥ · 미세먼지는 모델 예측값이라 에어코리아 측정값과 다를 수 있습니다.</p>
-  <p class="note">갱신: <span id="updated">-</span></p>
+<div class="head">
+  <table><tr>
+    <td><div class="place" id="place">서울특별시 송파구 잠실동</div>
+        <div class="sm">최근 갱신: <span id="updated">-</span> <span id="err"></span></div></td>
+    <td style="text-align:right;vertical-align:top"><a class="btn" href="javascript:location.reload()">새로고침</a></td>
+  </tr></table>
 </div>
 
-<a class="btn" href="javascript:location.reload()">새로고침</a>
+<table style="margin-bottom:8px"><tr>
+  <td style="width:44%;vertical-align:middle"><div class="clock" id="clock">--:--</div></td>
+  <td style="vertical-align:middle">
+    <div class="date" id="date">-</div>
+    <div class="md" id="lunar">-</div>
+    <div class="sm" id="sun">-</div>
+  </td>
+  <td style="width:28%;vertical-align:top">
+    <div class="box" style="text-align:center">
+      <div class="sm" id="wname">안트베르펜</div>
+      <div class="val" id="wclock">--:--</div>
+      <div class="sm" id="wdate">-</div>
+      <div id="wicon" style="height:44px"></div>
+      <div class="md"><b id="wtemp">-</b>° <span id="wdesc"></span></div>
+      <div class="sm">최고 <span id="whi">-</span>° / 최저 <span id="wlo">-</span>°</div>
+    </div>
+  </td>
+</tr></table>
+
+<div class="box" style="margin-bottom:8px">
+  <table><tr>
+    <td style="width:22%;text-align:center;vertical-align:middle"><div id="icon"></div><div class="md" id="desc">-</div></td>
+    <td style="width:38%;vertical-align:middle"><span class="temp" id="temp">-</span><span style="font-size:48px;font-weight:bold">°</span></td>
+    <td style="vertical-align:middle">
+      <div class="chip" id="cmp">어제 비교 데이터 없음</div>
+      <div class="md" style="margin-top:6px"><b>최고 <span id="hi">-</span>° / 최저 <span id="lo">-</span>°</b></div>
+      <div class="md">체감온도 <span id="feels">-</span>°</div>
+      <div class="md">강수확률 <span id="pop">-</span>%</div>
+    </td>
+  </tr></table>
+</div>
+
+<table style="margin-bottom:8px;table-layout:fixed"><tr>
+  <td class="box" id="b10" style="width:20%"><div class="lbl">미세먼지(PM10)</div><div class="val"><span id="pm10">-</span><span class="lbl"> ㎍/㎥</span></div><span class="chip" id="g10">-</span></td>
+  <td style="width:1.5%"></td>
+  <td class="box" id="b25" style="width:20%"><div class="lbl">초미세(PM2.5)</div><div class="val"><span id="pm25">-</span><span class="lbl"> ㎍/㎥</span></div><span class="chip" id="g25">-</span></td>
+  <td style="width:1.5%"></td>
+  <td class="box" style="width:17%"><div class="lbl">자외선 지수</div><div class="val" id="uv">-</div><span class="chip" id="guv">-</span></td>
+  <td style="width:1.5%"></td>
+  <td class="box" style="width:17%"><div class="lbl">습도</div><div class="val"><span id="hum">-</span> %</div><span class="chip" id="ghum">-</span></td>
+  <td style="width:1.5%"></td>
+  <td class="box" style="width:17%"><div class="lbl">풍속</div><div class="val"><span id="wind">-</span><span class="lbl"> m/s</span></div><span class="chip" id="gwind">-</span></td>
+</tr></table>
+
+<div class="box">
+  <table><tr>
+    <td class="newshead">주요 뉴스 헤드라인</td>
+    <td class="newshead" style="text-align:right;font-size:15px;font-weight:normal">Google 뉴스 · KR</td>
+  </tr></table>
+  <table class="news" id="news"><tr><td>불러오는 중...</td></tr></table>
+  <table><tr>
+    <td class="sm">자동 갱신: 2시간마다</td>
+    <td style="text-align:right" class="md"><a href="javascript:void(0)" onclick="newsMove(-1)" style="color:#000;text-decoration:none">◀</a>
+      <b id="npage">-</b>
+      <a href="javascript:void(0)" onclick="newsMove(1)" style="color:#000;text-decoration:none">▶</a></td>
+  </tr></table>
+</div>
 
 <script>
-// ===== 설정: 위치를 바꾸려면 아래 좌표와 이름만 수정하세요 =====
-var LAT = 37.5665;
-var LON = 126.9780;
-var PLACE = "서울";
-// ================================================================
+// ===== 설정 =====
+var PLACE = "서울특별시 송파구 잠실동";
+var LAT = 37.5133, LON = 127.1001;
+var W_NAME = "안트베르펜(벨기에)";
+var W_LAT = 51.2194, W_LON = 4.4025;
+var W_TZ = "Europe/Brussels";
+var REFRESH_MIN = 120;      // 자동 갱신 주기(분)
+var NEWS_PER_PAGE = 6;
+// ================
 
-var WX = {
-  0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"짙은 안개",
+// 음력 월 시작일 [2026-01-01로부터 경과일, 음력 월, 윤달(1/0)]
+var LUNAR = [[18,12,0],[47,1,0],[77,2,0],[106,3,0],[136,4,0],[165,5,0],[194,6,0],[224,7,0],[253,8,0],[283,9,0],[312,10,0],[342,11,0],[372,12,0],[402,1,0],[431,2,0],[461,3,0],[490,4,0],[520,5,0],[549,6,0],[578,7,0],[608,8,0],[637,9,0],[666,10,0],[696,11,0],[726,12,0],[756,1,0],[785,2,0],[815,3,0],[845,4,0],[874,5,0],[904,5,1],[933,6,0],[962,7,0],[992,8,0],[1021,9,0],[1050,10,0],[1080,11,0]];
+
+var WX = {0:"맑음",1:"대체로 맑음",2:"구름 조금",3:"흐림",45:"안개",48:"짙은 안개",
   51:"약한 이슬비",53:"이슬비",55:"강한 이슬비",56:"어는 이슬비",57:"어는 이슬비",
   61:"약한 비",63:"비",65:"강한 비",66:"어는 비",67:"어는 비",
-  71:"약한 눈",73:"눈",75:"강한 눈",77:"싸락눈",
-  80:"약한 소나기",81:"소나기",82:"강한 소나기",85:"약한 눈보라",86:"눈보라",
-  95:"뇌우",96:"뇌우(우박)",99:"뇌우(우박)"
-};
+  71:"약한 눈",73:"눈",75:"강한 눈",77:"싸락눈",80:"약한 소나기",81:"소나기",82:"강한 소나기",
+  85:"눈보라",86:"눈보라",95:"뇌우",96:"뇌우",99:"뇌우"};
+var DOW = ["일","월","화","수","목","금","토"];
 
-function $(id) { return document.getElementById(id); }
-function wxText(c) { return WX[c] || "-"; }
-function rnd(n) { return (n === null || n === undefined) ? "-" : Math.round(n); }
+function $(id){ return document.getElementById(id); }
+function T(id, v){ $(id).innerHTML = v; }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function rnd(n){ return (n === null || n === undefined) ? "-" : Math.round(n); }
+function r1(n){ return (n === null || n === undefined) ? "-" : (Math.round(n * 10) / 10).toFixed(1); }
 
-function gradePM10(v) {
-  if (v === null || v === undefined) return ["-", false];
-  if (v <= 30) return ["좋음", false];
-  if (v <= 80) return ["보통", false];
-  if (v <= 150) return ["나쁨", true];
-  return ["매우 나쁨", true];
+// ---------- 아이콘 (SVG) ----------
+var CLOUD = '<path d="M26 66a16 16 0 0 1 2-31 22 22 0 0 1 42-4 18 18 0 0 1 2 35z" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round"/>';
+function icon(code, size){
+  var s = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
+  if (code === 0 || code === 1) {
+    s += '<circle cx="50" cy="50" r="20" fill="none" stroke="#000" stroke-width="5"/>';
+    var a, i;
+    for (i = 0; i < 8; i++) { a = i * Math.PI / 4;
+      s += '<line x1="' + (50 + 30 * Math.cos(a)) + '" y1="' + (50 + 30 * Math.sin(a)) + '" x2="' + (50 + 40 * Math.cos(a)) + '" y2="' + (50 + 40 * Math.sin(a)) + '" stroke="#000" stroke-width="5" stroke-linecap="round"/>'; }
+  } else if (code === 2) {
+    s += '<circle cx="62" cy="34" r="14" fill="none" stroke="#000" stroke-width="5"/>' + CLOUD;
+  } else if (code === 3) {
+    s += CLOUD;
+  } else if (code === 45 || code === 48) {
+    s += '<g transform="translate(0,-8)">' + CLOUD + '</g><line x1="20" y1="72" x2="80" y2="72" stroke="#000" stroke-width="5" stroke-linecap="round"/><line x1="30" y1="84" x2="70" y2="84" stroke="#000" stroke-width="5" stroke-linecap="round"/>';
+  } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+    s += '<g transform="translate(0,-10)">' + CLOUD + '</g><circle cx="32" cy="78" r="4"/><circle cx="50" cy="86" r="4"/><circle cx="68" cy="78" r="4"/>';
+  } else if (code >= 95) {
+    s += '<g transform="translate(0,-10)">' + CLOUD + '</g><polygon points="54,62 38,82 49,82 44,96 64,74 52,74" fill="#000"/>';
+  } else {
+    s += '<g transform="translate(0,-10)">' + CLOUD + '</g>' +
+      '<line x1="34" y1="72" x2="28" y2="88" stroke="#000" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="50" y1="72" x2="44" y2="88" stroke="#000" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="66" y1="72" x2="60" y2="88" stroke="#000" stroke-width="5" stroke-linecap="round"/>';
+  }
+  return s + '</svg>';
 }
-function gradePM25(v) {
-  if (v === null || v === undefined) return ["-", false];
-  if (v <= 15) return ["좋음", false];
-  if (v <= 35) return ["보통", false];
-  if (v <= 75) return ["나쁨", true];
-  return ["매우 나쁨", true];
+
+// ---------- 등급 ----------
+function g10(v){ if (v == null) return ["-",0]; if (v <= 30) return ["좋음",0]; if (v <= 80) return ["보통",0]; if (v <= 150) return ["나쁨",1]; return ["매우 나쁨",1]; }
+function g25(v){ if (v == null) return ["-",0]; if (v <= 15) return ["좋음",0]; if (v <= 35) return ["보통",0]; if (v <= 75) return ["나쁨",1]; return ["매우 나쁨",1]; }
+function gUV(v){ if (v == null) return ["-",0]; if (v < 3) return ["낮음",0]; if (v < 6) return ["보통",0]; if (v < 8) return ["높음",1]; if (v < 11) return ["매우 높음",1]; return ["위험",1]; }
+function gHum(v){ if (v == null) return ["-",0]; if (v < 30) return ["매우 건조",1]; if (v < 40) return ["건조",0]; if (v < 60) return ["쾌적",0]; if (v < 80) return ["다소 습함",0]; return ["습함",1]; }
+function gWind(v){ if (v == null) return ["-",0]; if (v < 4) return ["약함",0]; if (v < 9) return ["약간 강함",0]; if (v < 14) return ["강함",1]; return ["매우 강함",1]; }
+var DIRS = ["북풍","북동풍","동풍","남동풍","남풍","남서풍","서풍","북서풍"];
+function dirName(deg){ if (deg == null) return "-"; return DIRS[Math.round(deg / 45) % 8]; }
+function chip(id, g){ var e = $(id); e.innerHTML = g[0]; e.className = "chip" + (g[1] ? " inv" : ""); }
+
+// ---------- 시계/날짜 ----------
+var wOffset = 3600;     // 안트베르펜 UTC 오프셋(초) - 날씨 응답으로 갱신
+var sunText = "";
+function shift(sec){ return new Date(new Date().getTime() + sec * 1000); }
+
+function lunarText(d){
+  var days = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2026, 0, 1)) / 86400000);
+  var i, found = null;
+  for (i = 0; i < LUNAR.length; i++) { if (LUNAR[i][0] <= days) found = LUNAR[i]; else break; }
+  if (!found) return "";
+  return "음력 " + (found[2] ? "윤" : "") + found[1] + "월 " + (days - found[0] + 1) + "일";
 }
 
-function getJSON(url, ok, fail) {
+function tick(){
+  var s = shift(9 * 3600);
+  T("clock", pad(s.getUTCHours()) + ":" + pad(s.getUTCMinutes()));
+  T("date", s.getUTCFullYear() + "년 " + (s.getUTCMonth() + 1) + "월 " + s.getUTCDate() + "일 (" + DOW[s.getUTCDay()] + ")");
+  T("lunar", lunarText(s));
+  var w = shift(wOffset);
+  T("wclock", pad(w.getUTCHours()) + ":" + pad(w.getUTCMinutes()));
+  T("wdate", (w.getUTCMonth() + 1) + "." + w.getUTCDate() + " (" + DOW[w.getUTCDay()] + ")");
+}
+
+// ---------- 통신 ----------
+function getJSON(url, ok, fail){
   var x = new XMLHttpRequest();
   x.open("GET", url, true);
-  x.onreadystatechange = function () {
+  x.onreadystatechange = function(){
     if (x.readyState !== 4) return;
     if (x.status === 200) {
-      try { ok(eval("(" + x.responseText + ")")); } catch (e) { fail("데이터 해석 오류"); }
-    } else {
-      fail("연결 실패 (" + x.status + ")");
-    }
+      var j;
+      try { j = (typeof JSON !== "undefined") ? JSON.parse(x.responseText) : eval("(" + x.responseText + ")"); }
+      catch (e) { fail(); return; }
+      ok(j);
+    } else { fail(); }
   };
   x.send(null);
 }
 
-var weather = null, air = null, errors = 0;
+var errs = [];
+function markErr(name){ errs.push(name); T("err", "(" + errs.join(", ") + " 실패)"); }
 
-function done() {
-  if (weather === null || air === null) return;
-  if (weather === false) { $("status").innerHTML = "날씨 정보를 가져오지 못했습니다. 새로고침 해보세요."; return; }
-  render();
+function stamp(){
+  var s = shift(9 * 3600);
+  T("updated", pad(s.getUTCHours()) + ":" + pad(s.getUTCMinutes()));
 }
 
-function render() {
-  var c = weather.current, d = weather.daily, h = weather.hourly;
-  $("place").innerHTML = PLACE + " 날씨";
-  $("temp").innerHTML = rnd(c.temperature_2m);
-  $("feels").innerHTML = rnd(c.apparent_temperature);
-  $("wx").innerHTML = wxText(c.weather_code);
-  $("hum").innerHTML = rnd(c.relative_humidity_2m);
-  $("rain").innerHTML = c.precipitation;
-  $("pop").innerHTML = rnd(d.precipitation_probability_max[0]);
-
-  if (air && air.current) {
-    var p10 = air.current.pm10, p25 = air.current.pm2_5;
-    var g10 = gradePM10(p10), g25 = gradePM25(p25);
-    $("pm10").innerHTML = rnd(p10); $("pm10g").innerHTML = g10[0];
-    $("pm25").innerHTML = rnd(p25); $("pm25g").innerHTML = g25[0];
-    if (g10[1]) $("pm10box").className = "bad";
-    if (g25[1]) $("pm25box").className = "bad";
-  } else {
-    $("pm10g").innerHTML = "조회 실패"; $("pm25g").innerHTML = "조회 실패";
-  }
-
-  var names = ["오늘", "내일", "모레"];
-  var html = "<tr><th>날짜</th><th>날씨</th><th>최저/최고</th><th>강수</th></tr>";
-  var i;
-  for (i = 0; i < d.time.length && i < 3; i++) {
-    html += "<tr><td>" + names[i] + "</td><td>" + wxText(d.weather_code[i]) + "</td><td>" +
-      rnd(d.temperature_2m_min[i]) + "° / " + rnd(d.temperature_2m_max[i]) + "°</td><td>" +
-      rnd(d.precipitation_probability_max[i]) + "%</td></tr>";
-  }
-  $("days").innerHTML = html;
-
-  var now = new Date();
-  var hh = now.getHours(), mm = now.getMinutes();
-  $("updated").innerHTML = (now.getMonth() + 1) + "/" + now.getDate() + " " +
-    (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
-
-  $("status").style.display = "none";
-  $("main").style.display = "block";
+function loadSeoul(){
+  getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+    "&timezone=Asia%2FSeoul&wind_speed_unit=ms&past_days=1&forecast_days=1" +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m" +
+    "&hourly=temperature_2m" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+  function(j){
+    var c = j.current, d = j.daily, t = (d.time.length > 1) ? 1 : 0;
+    T("temp", r1(c.temperature_2m));
+    T("feels", r1(c.apparent_temperature));
+    T("desc", WX[c.weather_code] || "-");
+    T("icon", icon(c.weather_code, 110));
+    T("hi", rnd(d.temperature_2m_max[t]));
+    T("lo", rnd(d.temperature_2m_min[t]));
+    T("pop", rnd(d.precipitation_probability_max[t]));
+    T("hum", rnd(c.relative_humidity_2m)); chip("ghum", gHum(c.relative_humidity_2m));
+    T("wind", r1(c.wind_speed_10m)); chip("gwind", [dirName(c.wind_direction_10m), 0]);
+    T("sun", "일출 " + d.sunrise[t].substring(11, 16) + " · 일몰 " + d.sunset[t].substring(11, 16));
+    // 어제 같은 시각 비교
+    var h = parseInt(c.time.substring(11, 13), 10);
+    var ytd = j.hourly.temperature_2m[h];
+    if (t === 1 && ytd !== null && ytd !== undefined) {
+      var diff = Math.round((c.temperature_2m - ytd) * 10) / 10;
+      var e = $("cmp");
+      e.innerHTML = "어제보다 " + (diff === 0 ? "같음" : Math.abs(diff).toFixed(1) + "° " + (diff > 0 ? "높음" : "낮음"));
+    }
+    stamp();
+  }, function(){ markErr("날씨"); });
 }
 
-var q = "latitude=" + LAT + "&longitude=" + LON + "&timezone=Asia%2FSeoul";
+function loadAir(){
+  getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + LAT + "&longitude=" + LON +
+    "&timezone=Asia%2FSeoul&current=pm10,pm2_5,uv_index",
+  function(j){
+    var c = j.current;
+    T("pm10", rnd(c.pm10)); chip("g10", g10(c.pm10)); if (g10(c.pm10)[1]) $("b10").className = "box inv";
+    T("pm25", rnd(c.pm2_5)); chip("g25", g25(c.pm2_5)); if (g25(c.pm2_5)[1]) $("b25").className = "box inv";
+    T("uv", r1(c.uv_index)); chip("guv", gUV(c.uv_index));
+  }, function(){ markErr("미세먼지"); });
+}
 
-getJSON("https://api.open-meteo.com/v1/forecast?" + q +
-  "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code" +
-  "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-  "&forecast_days=3",
-  function (j) { weather = j; done(); },
-  function (m) { weather = false; done(); });
+function loadWorld(){
+  getJSON("https://api.open-meteo.com/v1/forecast?latitude=" + W_LAT + "&longitude=" + W_LON +
+    "&timezone=" + encodeURIComponent(W_TZ) + "&forecast_days=1" +
+    "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min",
+  function(j){
+    wOffset = j.utc_offset_seconds;
+    T("wname", W_NAME);
+    T("wtemp", rnd(j.current.temperature_2m));
+    T("wdesc", WX[j.current.weather_code] || "");
+    T("wicon", icon(j.current.weather_code, 44));
+    T("whi", rnd(j.daily.temperature_2m_max[0]));
+    T("wlo", rnd(j.daily.temperature_2m_min[0]));
+    tick();
+  }, function(){ markErr("해외"); });
+}
 
-getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&current=pm10,pm2_5",
-  function (j) { air = j; done(); },
-  function (m) { air = {}; done(); });
+// ---------- 뉴스 ----------
+var newsItems = [], newsPage = 0;
+function ago(str){
+  var m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+):(\d+)/.exec(str);
+  if (!m) return "";
+  var t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  var mins = Math.round((new Date().getTime() - t) / 60000);
+  if (mins < 1) return "방금";
+  if (mins < 60) return mins + "분 전";
+  if (mins < 1440) return Math.round(mins / 60) + "시간 전";
+  return Math.round(mins / 1440) + "일 전";
+}
+function esc(s){ return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function renderNews(){
+  var pages = Math.ceil(newsItems.length / NEWS_PER_PAGE);
+  if (!pages) return;
+  if (newsPage < 0) newsPage = pages - 1;
+  if (newsPage >= pages) newsPage = 0;
+  var html = "", i, it, title, src, k;
+  for (i = newsPage * NEWS_PER_PAGE; i < (newsPage + 1) * NEWS_PER_PAGE && i < newsItems.length; i++) {
+    it = newsItems[i]; title = it.title; src = "";
+    k = title.lastIndexOf(" - ");
+    if (k > 0) { src = title.substring(k + 3); title = title.substring(0, k); }
+    html += '<tr><td><div class="nt">' + esc(title) + '</div><div class="ns">' + esc(src) + ' · ' + ago(it.pubDate) + '</div></td></tr>';
+  }
+  T("news", html);
+  T("npage", (newsPage + 1) + " / " + pages);
+}
+function newsMove(n){ newsPage += n; renderNews(); }
+
+function loadNews(){
+  var rss = "https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko";
+  getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss),
+  function(j){
+    if (j.items && j.items.length) { newsItems = j.items.slice(0, NEWS_PER_PAGE * 3); newsPage = 0; renderNews(); }
+    else { T("news", '<tr><td>뉴스를 불러오지 못했습니다.</td></tr>'); }
+  }, function(){ T("news", '<tr><td>뉴스를 불러오지 못했습니다. 새로고침 해보세요.</td></tr>'); markErr("뉴스"); });
+}
+
+function loadAll(){
+  errs = []; T("err", "");
+  loadSeoul(); loadAir(); loadWorld(); loadNews();
+}
+
+T("place", PLACE);
+tick();
+setInterval(tick, 30000);
+loadAll();
+setInterval(loadAll, REFRESH_MIN * 60000);
 </script>
 </body>
 </html>
