@@ -25,6 +25,7 @@
   .news td { padding:7px 0; border-bottom:1px solid #666; }
   .nt { font-size:21px; font-weight:bold; }
   .ns { font-size:15px; }
+  .mval { font-size:44px; font-weight:bold; line-height:1.2; }
 </style>
 </head>
 <body>
@@ -83,16 +84,20 @@
 
 <div class="box">
   <table><tr>
-    <td class="newshead">주요 뉴스 헤드라인</td>
-    <td class="newshead" style="text-align:right;font-size:15px;font-weight:normal">Google 뉴스 · KR</td>
+    <td class="newshead">환율 · 지수</td>
+    <td class="newshead" style="text-align:right;font-size:15px;font-weight:normal">기준 <span id="mupd">-</span></td>
   </tr></table>
-  <table class="news" id="news"><tr><td>불러오는 중...</td></tr></table>
-  <table><tr>
-    <td class="sm">자동 갱신: 2시간마다</td>
-    <td style="text-align:right" class="md"><a href="javascript:void(0)" onclick="newsMove(-1)" style="color:#000;text-decoration:none">◀</a>
-      <b id="npage">-</b>
-      <a href="javascript:void(0)" onclick="newsMove(1)" style="color:#000;text-decoration:none">▶</a></td>
+  <table style="table-layout:fixed;margin-top:6px"><tr>
+    <td class="box" style="width:49%"><div class="lbl">달러/원 (USD/KRW)</div><div class="mval" id="m_usdkrw">-</div><div class="md" id="c_usdkrw">-</div><div class="ns" id="t_usdkrw"></div></td>
+    <td style="width:2%"></td>
+    <td class="box" style="width:49%"><div class="lbl">엔/원 (100엔)</div><div class="mval" id="m_jpykrw">-</div><div class="md" id="c_jpykrw">-</div><div class="ns" id="t_jpykrw"></div></td>
   </tr></table>
+  <table style="table-layout:fixed;margin-top:8px"><tr>
+    <td class="box" style="width:49%"><div class="lbl">필라델피아 반도체 (SOX)</div><div class="mval" id="m_sox">-</div><div class="md" id="c_sox">-</div><div class="ns" id="t_sox"></div></td>
+    <td style="width:2%"></td>
+    <td class="box" style="width:49%"><div class="lbl">나스닥 종합 (IXIC)</div><div class="mval" id="m_ixic">-</div><div class="md" id="c_ixic">-</div><div class="ns" id="t_ixic"></div></td>
+  </tr></table>
+  <div class="ns" style="margin-top:8px">약 30분마다 갱신(지연될 수 있음). 미국 지수는 장이 닫혀 있으면 직전 종가 기준입니다.</div>
 </div>
 
 <script>
@@ -103,7 +108,6 @@ var W_NAME = "안트베르펜(벨기에)";
 var W_LAT = 51.2194, W_LON = 4.4025;
 var W_TZ = "Europe/Brussels";
 var REFRESH_MIN = 120;      // 자동 갱신 주기(분)
-var NEWS_PER_PAGE = 6;
 // ================
 
 // 음력 월 시작일 [2026-01-01로부터 경과일, 음력 월, 윤달(1/0)]
@@ -264,49 +268,41 @@ function loadWorld(){
   }, function(){ markErr("해외"); });
 }
 
-// ---------- 뉴스 ----------
-var newsItems = [], newsPage = 0;
-function ago(str){
-  var m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+):(\d+)/.exec(str);
-  if (!m) return "";
-  var t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-  var mins = Math.round((new Date().getTime() - t) / 60000);
-  if (mins < 1) return "방금";
-  if (mins < 60) return mins + "분 전";
-  if (mins < 1440) return Math.round(mins / 60) + "시간 전";
-  return Math.round(mins / 1440) + "일 전";
+// ---------- 환율 · 지수 (data.json) ----------
+function commas(n, d){
+  var f = n.toFixed(d), p = f.split("."), x = p[0], r = "", i;
+  var neg = x.charAt(0) === "-"; if (neg) x = x.substring(1);
+  for (i = 0; i < x.length; i++) { if (i > 0 && (x.length - i) % 3 === 0) r += ","; r += x.charAt(i); }
+  return (neg ? "-" : "") + r + (p[1] ? "." + p[1] : "");
 }
-function esc(s){ return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-
-function renderNews(){
-  var pages = Math.ceil(newsItems.length / NEWS_PER_PAGE);
-  if (!pages) return;
-  if (newsPage < 0) newsPage = pages - 1;
-  if (newsPage >= pages) newsPage = 0;
-  var html = "", i, it, title, src, k;
-  for (i = newsPage * NEWS_PER_PAGE; i < (newsPage + 1) * NEWS_PER_PAGE && i < newsItems.length; i++) {
-    it = newsItems[i]; title = it.title; src = "";
-    k = title.lastIndexOf(" - ");
-    if (k > 0) { src = title.substring(k + 3); title = title.substring(0, k); }
-    html += '<tr><td><div class="nt">' + esc(title) + '</div><div class="ns">' + esc(src) + ' · ' + ago(it.pubDate) + '</div></td></tr>';
+function showMarket(key, item, mult){
+  var m = $("m_" + key), c = $("c_" + key), t = $("t_" + key);
+  if (!item || item.price == null) { m.innerHTML = "-"; c.innerHTML = "데이터 없음"; t.innerHTML = ""; return; }
+  var p = item.price * mult, pv = (item.prev == null) ? null : item.prev * mult;
+  m.innerHTML = commas(p, 2);
+  if (pv === null) { c.innerHTML = "-"; }
+  else {
+    var d = p - pv, pc = d / pv * 100;
+    c.innerHTML = (d > 0 ? "▲ " : (d < 0 ? "▼ " : "- ")) + commas(Math.abs(d), 2) + " (" + (d < 0 ? "-" : (d > 0 ? "+" : "")) + Math.abs(pc).toFixed(2) + "%)";
   }
-  T("news", html);
-  T("npage", (newsPage + 1) + " / " + pages);
+  if (item.time) {
+    var k = new Date(item.time * 1000 + 9 * 3600000);
+    t.innerHTML = (k.getUTCMonth() + 1) + "/" + k.getUTCDate() + " " + pad(k.getUTCHours()) + ":" + pad(k.getUTCMinutes());
+  }
 }
-function newsMove(n){ newsPage += n; renderNews(); }
-
-function loadNews(){
-  var rss = "https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko";
-  getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss),
-  function(j){
-    if (j.items && j.items.length) { newsItems = j.items.slice(0, NEWS_PER_PAGE * 3); newsPage = 0; renderNews(); }
-    else { T("news", '<tr><td>뉴스를 불러오지 못했습니다.</td></tr>'); }
-  }, function(){ T("news", '<tr><td>뉴스를 불러오지 못했습니다. 새로고침 해보세요.</td></tr>'); markErr("뉴스"); });
+function loadMarket(){
+  getJSON("data.json?t=" + new Date().getTime(), function(j){
+    showMarket("usdkrw", j.usdkrw, 1);
+    showMarket("jpykrw", j.jpykrw, 100);
+    showMarket("sox", j.sox, 1);
+    showMarket("ixic", j.ixic, 1);
+    T("mupd", j.updated || "-");
+  }, function(){ markErr("시세"); });
 }
 
 function loadAll(){
   errs = []; T("err", "");
-  loadSeoul(); loadAir(); loadWorld(); loadNews();
+  loadSeoul(); loadAir(); loadWorld(); loadMarket();
 }
 
 T("place", PLACE);
